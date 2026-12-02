@@ -157,3 +157,26 @@ body {
 .club-details__facts li {
   margin-bottom: 6px;
 }
+
+.club-error {
+  color: var(--color-red);
+  font-weight: 700;
+}
+
+.club-error:empty {
+  display: none;
+}
+
+.club-form {
+  max-width: 760px;
+  display: grid;
+  gap: 16px;
+  padding: 28px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(15, 17, 65, 0.08);
+}
+
+.club-form .form-label {
+  font-weight: 700;
+}

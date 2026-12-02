@@ -2,98 +2,101 @@ import { ClubHeaderComponent } from '../../components/club-header/index.js'
 import { SectionsFilterComponent } from '../../components/sections-filter/index.js'
 import { SportSectionCardComponent } from '../../components/sport-section-card/index.js'
 import { SectionPage } from '../section/index.js'
-import {
-    getSportSections,
-    addSportSectionCopy,
-    removeSportSection,
-} from '../../data/sport-sections.js'
+import { SectionFormPage } from '../section-form/index.js'
+import { ajax } from '../../modules/ajax.js'
+import { sectionUrls } from '../../modules/sectionUrls.js'
 
-// главная страница: фильтр, кнопка «Добавить» и список карточек секций
 export class SectionsPage {
     constructor(parent) {
         this.parent = parent
         this.filterText = ''
+        this.requestNumber = 0
     }
 
-    get cardsRoot() {
-        return document.getElementById('sections-list')
-    }
+    get cardsRoot() { return document.getElementById('sections-list') }
 
     getHTML() {
-        return (
-            `
-                <div id="sections-page">
-                    <div id="club-header-root"></div>
-                    <main class="container py-4">
-                        <h1 class="club-page-title">Запись в спортивные секции</h1>
-                        <div class="d-flex gap-2 mb-4">
-                            <div id="sections-filter-root" class="flex-grow-1"></div>
-                            <button id="section-add" class="btn club-btn club-btn--blue" type="button">Добавить</button>
-                        </div>
-                        <div id="sections-list" class="club-cards"></div>
-                    </main>
-                </div>
-            `
-        )
+        return `
+            <div id="sections-page">
+                <div id="club-header-root"></div>
+                <main class="container py-4">
+                    <h1 class="club-page-title">Запись в спортивные секции</h1>
+                    <div class="d-flex gap-2 mb-4">
+                        <div id="sections-filter-root" class="flex-grow-1"></div>
+                        <button id="section-add" class="btn club-btn club-btn--blue" type="button">Добавить</button>
+                    </div>
+                    <p id="sections-error" class="club-error" role="alert"></p>
+                    <div id="sections-list" class="club-cards"></div>
+                </main>
+            </div>`
     }
 
-    // «Домой» на главной просто сбрасывает фильтр и перерисовывает страницу
     clickHome() {
         this.filterText = ''
         this.render()
     }
 
-    inputFilter(e) {
-        this.filterText = e.target.value
-        // перерисовываем только список, чтобы поле ввода не теряло фокус
+    inputFilter(event) {
+        this.filterText = event.target.value
         this.renderCards()
     }
 
     clickAdd() {
-        addSportSectionCopy()
-        this.renderCards()
+        new SectionFormPage(this.parent).render()
     }
 
-    clickDetails(e) {
-        const sportSectionId = e.target.dataset.id
-        const sectionPage = new SectionPage(this.parent, sportSectionId)
-        sectionPage.render()
+    clickDetails(event) {
+        new SectionPage(this.parent, event.currentTarget.dataset.id).render()
     }
 
-    clickRemove(e) {
-        const sportSectionId = e.target.dataset.id
-        removeSportSection(sportSectionId)
-        this.renderCards()
+    clickRemove(event) {
+        const id = event.currentTarget.dataset.id
+        ajax.delete(sectionUrls.byId(id), (_, status, error) => {
+            if (this.parent.firstElementChild !== this.pageElement) return
+            if (status !== 204) {
+                this.showError(error || 'Не удалось удалить секцию')
+                return
+            }
+            this.renderCards()
+        })
+    }
+
+    showError(message) {
+        const notice = this.parent.querySelector('#sections-error')
+        if (notice) notice.textContent = message
     }
 
     renderCards() {
-        this.cardsRoot.innerHTML = ''
-        const sportSections = getSportSections(this.filterText)
+        const requestNumber = ++this.requestNumber
+        this.cardsRoot.innerHTML = '<p class="text-muted">Загрузка секций...</p>'
+        this.showError('')
+        ajax.get(sectionUrls.list(this.filterText), (sportSections, status, error) => {
+            if (requestNumber !== this.requestNumber || this.parent.firstElementChild !== this.pageElement) return
+            if (status !== 200 || !Array.isArray(sportSections)) {
+                this.cardsRoot.innerHTML = ''
+                this.showError(error || 'Не удалось получить список секций')
+                return
+            }
 
-        if (sportSections.length === 0) {
-            this.cardsRoot.insertAdjacentHTML('beforeend', '<p class="text-muted">Секции не найдены</p>')
-            return
-        }
-
-        sportSections.forEach(sportSection => {
-            const sportSectionCard = new SportSectionCardComponent(this.cardsRoot)
-            // bind(this): внутри обработчика this останется страницей, а не кнопкой
-            sportSectionCard.render(sportSection, this.clickDetails.bind(this), this.clickRemove.bind(this))
+            this.cardsRoot.innerHTML = ''
+            if (sportSections.length === 0) {
+                this.cardsRoot.insertAdjacentHTML('beforeend', '<p class="text-muted">Секции не найдены</p>')
+                return
+            }
+            sportSections.forEach(sportSection => {
+                const card = new SportSectionCardComponent(this.cardsRoot)
+                card.render(sportSection, this.clickDetails.bind(this), this.clickRemove.bind(this))
+            })
         })
     }
 
     render() {
-        this.parent.innerHTML = ''
-        this.parent.insertAdjacentHTML('beforeend', this.getHTML())
-
-        const clubHeader = new ClubHeaderComponent(document.getElementById('club-header-root'))
-        clubHeader.render(this.clickHome.bind(this))
-
-        const sectionsFilter = new SectionsFilterComponent(document.getElementById('sections-filter-root'))
-        sectionsFilter.render(this.filterText, this.inputFilter.bind(this))
-
+        this.parent.innerHTML = this.getHTML()
+        this.pageElement = this.parent.firstElementChild
+        new ClubHeaderComponent(document.getElementById('club-header-root')).render(this.clickHome.bind(this))
+        new SectionsFilterComponent(document.getElementById('sections-filter-root'))
+            .render(this.filterText, this.inputFilter.bind(this))
         document.getElementById('section-add').addEventListener('click', this.clickAdd.bind(this))
-
         this.renderCards()
     }
 }
