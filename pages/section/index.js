@@ -29,24 +29,19 @@ export class SectionPage {
         new SectionFormPage(this.parent, this.id).render()
     }
 
-    render() {
+    async render() {
         this.parent.innerHTML = this.getHTML()
         const pageElement = this.parent.firstElementChild
         new ClubHeaderComponent(document.getElementById('club-header-root')).render(this.clickHome.bind(this))
-        ajax.get(sectionUrls.byId(this.id), (sportSection, status, error) => {
+        const root = pageElement.querySelector('#section-details-root')
+        try {
+            const section = await ajax.get(sectionUrls.byId(this.id))
             if (this.parent.firstElementChild !== pageElement) return
-            const root = this.parent.querySelector('#section-details-root')
-            if (!root) return
-            if (status !== 200 || !sportSection) {
-                root.innerHTML = ''
-                const notice = document.createElement('p')
-                notice.className = 'club-error'
-                notice.textContent = error || 'Секция не найдена'
-                root.append(notice)
-                return
-            }
             root.innerHTML = ''
-            new SportSectionDetailsComponent(root).render(sportSection, this.clickEdit.bind(this))
-        })
+            new SportSectionDetailsComponent(root).render(section, this.clickEdit.bind(this))
+        } catch (error) {
+            root.classList.add('club-error')
+            root.textContent = error.message
+        }
     }
 }

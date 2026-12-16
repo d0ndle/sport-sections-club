@@ -20,7 +20,7 @@ export class SportSectionCardComponent {
         return (
             `
                 <div class="card club-card">
-                    <img class="card-img-top" src="${escapeHtml(sportSection.imageSrc)}" alt="${escapeHtml(sportSection.sportName)}">
+                    <img class="card-img-top" src="${escapeHtml(sportSection.imageSrc || 'images/club.svg')}" alt="${escapeHtml(sportSection.sportName)}">
                     <div class="card-body d-flex flex-column">
                         <h5 class="card-title club-card__title">${escapeHtml(sportSection.sportName)}</h5>
                         <p class="card-text mb-1">Тренер: ${escapeHtml(sportSection.coachName)}</p>

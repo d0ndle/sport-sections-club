@@ -12,7 +12,7 @@ export class SportSectionDetailsComponent {
                 <div class="card club-details">
                     <div class="row g-0">
                         <div class="col-md-5">
-                            <img src="${escapeHtml(sportSection.imageSrc)}" class="img-fluid club-details__image" alt="${escapeHtml(sportSection.sportName)}">
+                            <img src="${escapeHtml(sportSection.imageSrc || 'images/club.svg')}" class="img-fluid club-details__image" alt="${escapeHtml(sportSection.sportName)}">
                         </div>
                         <div class="col-md-7">
                             <div class="card-body">

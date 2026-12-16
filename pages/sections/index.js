@@ -49,16 +49,16 @@ export class SectionsPage {
         new SectionPage(this.parent, event.currentTarget.dataset.id).render()
     }
 
-    clickRemove(event) {
-        const id = event.currentTarget.dataset.id
-        ajax.delete(sectionUrls.byId(id), (_, status, error) => {
-            if (this.parent.firstElementChild !== this.pageElement) return
-            if (status !== 204) {
-                this.showError(error || 'Не удалось удалить секцию')
-                return
-            }
-            this.renderCards()
-        })
+    async clickRemove(event) {
+        const button = event.currentTarget
+        button.disabled = true
+        try {
+            await ajax.delete(sectionUrls.byId(button.dataset.id))
+            if (this.parent.firstElementChild === this.pageElement) this.renderCards()
+        } catch (error) {
+            button.disabled = false
+            if (this.parent.firstElementChild === this.pageElement) this.showError(error.message)
+        }
     }
 
     showError(message) {
@@ -66,18 +66,15 @@ export class SectionsPage {
         if (notice) notice.textContent = message
     }
 
-    renderCards() {
+    async renderCards() {
         const requestNumber = ++this.requestNumber
         this.cardsRoot.innerHTML = '<p class="text-muted">Загрузка секций...</p>'
         this.showError('')
-        ajax.get(sectionUrls.list(this.filterText), (sportSections, status, error) => {
-            if (requestNumber !== this.requestNumber || this.parent.firstElementChild !== this.pageElement) return
-            if (status !== 200 || !Array.isArray(sportSections)) {
-                this.cardsRoot.innerHTML = ''
-                this.showError(error || 'Не удалось получить список секций')
-                return
-            }
-
+        const isCurrent = () => requestNumber === this.requestNumber &&
+            this.parent.firstElementChild === this.pageElement
+        try {
+            const sportSections = await ajax.get(sectionUrls.list(this.filterText))
+            if (!isCurrent()) return
             this.cardsRoot.innerHTML = ''
             if (sportSections.length === 0) {
                 this.cardsRoot.insertAdjacentHTML('beforeend', '<p class="text-muted">Секции не найдены</p>')
@@ -87,7 +84,11 @@ export class SectionsPage {
                 const card = new SportSectionCardComponent(this.cardsRoot)
                 card.render(sportSection, this.clickDetails.bind(this), this.clickRemove.bind(this))
             })
-        })
+        } catch (error) {
+            if (!isCurrent()) return
+            this.cardsRoot.innerHTML = ''
+            this.showError(error.message)
+        }
     }
 
     render() {

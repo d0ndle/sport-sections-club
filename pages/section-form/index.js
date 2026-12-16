@@ -27,9 +27,8 @@ export class SectionFormPage {
                 <div id="club-header-root"></div>
                 <main class="container py-4">
                     <h1 class="club-page-title">${title}</h1>
-                    <p class="text-muted">Поля можно заполнить. Сохранение будет добавлено в ЛР6.</p>
                     <p id="form-error" class="club-error" role="alert"></p>
-                    <form id="section-form" class="club-form" novalidate></form>
+                    <form id="section-form" class="club-form"></form>
                 </main>
             </div>`
     }
@@ -43,15 +42,46 @@ export class SectionFormPage {
                 : `<input id="field-${name}" name="${name}" class="form-control" type="${type}" value="${value}">`
             return `<div><label class="form-label" for="field-${name}">${label}</label>${control}</div>`
         }).join('')
-        // В ЛР5 форма демонстрирует поля, но не отправляет POST/PATCH.
-        form.addEventListener('submit', event => event.preventDefault())
+        for (const name of ['sportName', 'coachName', 'ageGroup', 'monthlyPrice']) {
+            form.elements[name].required = true
+        }
+        form.elements.monthlyPrice.min = '0.01'
+        form.elements.monthlyPrice.step = '0.01'
+        form.insertAdjacentHTML('beforeend',
+            '<button type="submit" class="btn club-btn club-btn--blue">Сохранить</button>')
+        form.addEventListener('submit', event => this.save(event))
+    }
+
+    async save(event) {
+        event.preventDefault()
+        const form = event.currentTarget
+        const notice = this.parent.querySelector('#form-error')
+        const button = form.querySelector('button')
+        if (button.disabled) return
+        const data = Object.fromEntries(new FormData(form))
+        for (const key of Object.keys(data)) data[key] = data[key].trim()
+        if (!data.sportName || !data.coachName || !data.ageGroup) {
+            notice.textContent = 'Укажите вид спорта, тренера и возрастную группу'
+            return
+        }
+        data.monthlyPrice = Number(data.monthlyPrice)
+        button.disabled = true
+        notice.textContent = ''
+        try {
+            if (this.id === null) await ajax.post(sectionUrls.create(), data)
+            else await ajax.patch(sectionUrls.byId(this.id), data)
+            if (form.isConnected) this.clickHome()
+        } catch (error) {
+            notice.textContent = error.message
+            button.disabled = false
+        }
     }
 
     clickHome() {
         new SectionsPage(this.parent).render()
     }
 
-    render() {
+    async render() {
         this.parent.innerHTML = this.getHTML()
         const pageElement = this.parent.firstElementChild
         new ClubHeaderComponent(document.getElementById('club-header-root')).render(this.clickHome.bind(this))
@@ -59,13 +89,11 @@ export class SectionFormPage {
             this.renderFields()
             return
         }
-        ajax.get(sectionUrls.byId(this.id), (section, status, error) => {
-            if (this.parent.firstElementChild !== pageElement) return
-            if (status !== 200 || !section) {
-                this.parent.querySelector('#form-error').textContent = error || 'Секция не найдена'
-                return
-            }
-            this.renderFields(section)
-        })
+        try {
+            const section = await ajax.get(sectionUrls.byId(this.id))
+            if (this.parent.firstElementChild === pageElement) this.renderFields(section)
+        } catch (error) {
+            pageElement.querySelector('#form-error').textContent = error.message
+        }
     }
 }
