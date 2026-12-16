@@ -10,6 +10,7 @@ export class SectionsPage {
     constructor(parent) {
         this.parent = parent
         this.filterText = ''
+        this.coachFilter = ''
         this.requestNumber = 0
     }
 
@@ -33,11 +34,13 @@ export class SectionsPage {
 
     clickHome() {
         this.filterText = ''
+        this.coachFilter = ''
         this.render()
     }
 
-    inputFilter(event) {
-        this.filterText = event.target.value
+    inputFilter(sportName, coachName) {
+        this.filterText = sportName
+        this.coachFilter = coachName
         this.renderCards()
     }
 
@@ -76,11 +79,15 @@ export class SectionsPage {
             const sportSections = await ajax.get(sectionUrls.list(this.filterText))
             if (!isCurrent()) return
             this.cardsRoot.innerHTML = ''
-            if (sportSections.length === 0) {
+            const coachQuery = this.coachFilter.trim().toLocaleLowerCase('ru')
+            const matches = sportSections.filter(section =>
+                String(section.coachName ?? '').toLocaleLowerCase('ru').includes(coachQuery)
+            )
+            if (matches.length === 0) {
                 this.cardsRoot.insertAdjacentHTML('beforeend', '<p class="text-muted">Секции не найдены</p>')
                 return
             }
-            sportSections.forEach(sportSection => {
+            matches.forEach(sportSection => {
                 const card = new SportSectionCardComponent(this.cardsRoot)
                 card.render(sportSection, this.clickDetails.bind(this), this.clickRemove.bind(this))
             })
@@ -96,7 +103,7 @@ export class SectionsPage {
         this.pageElement = this.parent.firstElementChild
         new ClubHeaderComponent(document.getElementById('club-header-root')).render(this.clickHome.bind(this))
         new SectionsFilterComponent(document.getElementById('sections-filter-root'))
-            .render(this.filterText, this.inputFilter.bind(this))
+            .render(this.filterText, this.coachFilter, this.inputFilter.bind(this))
         document.getElementById('section-add').addEventListener('click', this.clickAdd.bind(this))
         this.renderCards()
     }
