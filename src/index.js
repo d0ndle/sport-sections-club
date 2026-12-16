@@ -22,6 +22,9 @@ app.use((req, res, next) => {
 // 3. маршруты секций
 app.use('/sport-sections', sportSectionsRouter)
 
+// Сборка ЛР6 доступна с того же адреса, что и API.
+app.use(express.static(path.join(__dirname, '..', 'public')))
+
 // 4. неизвестный маршрут
 app.use((req, res) => {
     res.status(404).json({ error: 'Маршрут не найден' })

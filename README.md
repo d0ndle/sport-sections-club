@@ -19,3 +19,7 @@
 | `lab4-sections-api` | ЛР4. REST API на Express |
 | `lab5-sections-ajax` | ЛР5. Подключение к API через XMLHttpRequest |
 | `lab6-sections-fetch` | ЛР6. fetch, async/await, сборка Vite |
+
+## Запуск ЛР6
+
+В public лежит готовая сборка клиента из ветки lab6-sections-fetch. Выполните `npm ci`, затем `npm start` и откройте http://localhost:3000. Express отдаёт и страницу, и API на одном порту. Второй сервер и расширение CORS для ЛР6 не нужны.
